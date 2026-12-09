@@ -426,6 +426,30 @@ public class TestAuth {
 		assertEquals("sandbox", response.getLocation());
 	}
 
+	//v12.52 added eci element to fraudCheckType (cardholderAuthentication)
+	@Test
+	public void simpleAuthWithEci() throws Exception {
+		Authorization authorization = new Authorization();
+		authorization.setReportGroup("Planets");
+		authorization.setOrderId("12344");
+		authorization.setAmount(106L);
+		authorization.setOrderSource(OrderSourceType.ECOMMERCE);
+		FraudCheckType fraudCheckType = new FraudCheckType();
+		fraudCheckType.setEci("05");
+		authorization.setCardholderAuthentication(fraudCheckType);
+		CardType card = new CardType();
+		card.setType(MethodOfPaymentTypeEnum.VI);
+		card.setNumber("4100000000000000");
+		card.setExpDate("1210");
+		authorization.setCard(card);
+        authorization.setId("id");
+		AuthorizationResponse response = cnp.authorize(authorization);
+		assertEquals(response.getMessage(), "000",response.getResponse());
+		assertEquals("Approved", response.getMessage());
+		assertEquals("sandbox", response.getLocation());
+		assertEquals("05", authorization.getCardholderAuthentication().getEci());
+	}
+
 	//unable to test the AuthProtocol using a value of ZERO because the enumeration AuthenticationProtocolVersionType does not define an entry for ZERO.
 	//Previously, this parameter was handled as a string, but following the recent ANT updates, it is now strictly typed as an enumeration. Consequently, validation is performed using AuthenticationProtocolVersionType.ONE.
 

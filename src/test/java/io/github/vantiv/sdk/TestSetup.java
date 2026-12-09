@@ -29,6 +29,7 @@ public class TestSetup {
         preliveInputSequence += System.lineSeparator(); // SFTP username
         preliveInputSequence += System.lineSeparator(); // SFTP password
         preliveInputSequence += System.lineSeparator(); // SFTP timeout
+        preliveInputSequence += System.lineSeparator(); // SFTP poll interval
         preliveInputSequence += System.lineSeparator(); // proxy host
         preliveInputSequence += System.lineSeparator(); // proxy port
         preliveInputSequence += System.lineSeparator(); // PGP encryption mode
@@ -60,6 +61,7 @@ public class TestSetup {
             assertEquals("", config.getProperty("sftpUsername"));
             assertEquals("", config.getProperty("sftpPassword"));
             assertEquals("7200000", config.getProperty("sftpTimeout"));
+            assertEquals("45000", config.getProperty("sftpPollIntervalMillis"));
             assertEquals("", config.getProperty("proxyHost"));
             assertEquals("", config.getProperty("proxyPort"));
             assertEquals("120000", config.getProperty("timeout"));
@@ -105,6 +107,7 @@ public class TestSetup {
         badInputSequence += System.lineSeparator(); // SFTP username
         badInputSequence += System.lineSeparator(); // SFTP password
         badInputSequence += System.lineSeparator(); // SFTP timeout
+        badInputSequence += System.lineSeparator(); // SFTP poll interval
         badInputSequence += System.lineSeparator(); // proxy host
         badInputSequence += System.lineSeparator(); // proxy port
         badInputSequence += System.lineSeparator(); // PGP encryption mode
