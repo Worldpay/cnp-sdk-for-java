@@ -2,8 +2,8 @@
            xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified"
            attributeFormDefault="unqualified">
 
-    <xs:include schemaLocation="cnpCommon_v12.51.xsd"/>
-    <xs:include schemaLocation="cnpRecurring_v12.51.xsd"/>
+    <xs:include schemaLocation="cnpCommon_v12.52.xsd"/>
+    <xs:include schemaLocation="cnpRecurring_v12.52.xsd"/>
 
     <xs:element name="transaction" type="xp:transactionType" abstract="true"/>
 
@@ -136,6 +136,7 @@
             <xs:element name="authenticatedByMerchant" type="xs:boolean" minOccurs="0"/>
             <xs:element name="authenticationProtocolVersion" type="xp:authenticationProtocolVersionType" minOccurs="0"/>
             <xs:element name="tokenAuthenticationValue" type="xp:tokenAuthenticationValueType" minOccurs="0"/>
+            <xs:element name="eci" type="xp:string2Type" minOccurs="0"/>
         </xs:all>
     </xs:complexType>
 
@@ -165,6 +166,7 @@
                         <xs:element name="originalRetrievalReferenceNumber" type="xp:string12Type"/>
                         <xs:element name="cumulativeAmount" type="xp:transactionAmountType" minOccurs="0"/>
                         <xs:element name="originalTransactionAmount" type="xp:transactionAmountType" minOccurs="0"/>
+                        <xs:element ref="xp:identityBundle" minOccurs="0"/>
                     </xs:sequence>
                 </xs:extension>
             </xs:complexContent>
@@ -986,6 +988,7 @@
                         <xs:element name="orderSource" type="xp:orderSourceType" minOccurs="0"/>
                         <xs:element ref="xp:tlid" minOccurs="0"/>
                         <xs:element name="preferredCustomerDecision" type="xs:boolean" minOccurs="0"/>
+                        <xs:element name="visaDcapIndicator" type="xp:string12Type" minOccurs="0"/>
                     </xs:all>
                 </xs:extension>
             </xs:complexContent>
@@ -1460,6 +1463,7 @@
                         <xs:element name="orderSource" type="xp:orderSourceType" minOccurs="0"/>
                         <xs:element name="preferredCustomerDecision" type="xs:boolean" minOccurs="0"/>
                         <xs:element ref="xp:tlid" minOccurs="0"/>
+                        <xs:element name="visaDcapIndicator" type="xp:string12Type" minOccurs="0"/>
                     </xs:all>
                 </xs:extension>
             </xs:complexContent>

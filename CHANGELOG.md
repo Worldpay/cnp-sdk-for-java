@@ -1,5 +1,13 @@
 # Vantiv eCommerce CNP CHANGELOG
 
+## Change Log for 12.52 (December 7, 2026)
+
+- Change: Upgraded SDK to cnpAPI v12.52.
+- Change: [cnpAPI v12.52]: In `cnpTransaction_v12.52.xsd`, added `eci` element (type `string2Type`, optional) to `fraudCheckType`, exposed via `FraudCheckType.setEci(String)`/`getEci()` and available wherever `cardholderAuthentication`/`fraudCheck` is used (e.g. `Authorization`, `Sale`, `AuthReversal`).
+- Change: [cnpAPI v12.52]: Added `visaDcapIndicator` element (type `string12Type`, optional) to `authorizationResponse` and `saleResponse`, exposed via `AuthorizationResponse.getVisaDcapIndicator()` and `SaleResponse.getVisaDcapIndicator()`.
+- Change: Added unit tests in `TestCnpOnline` covering the new `eci` field on `FraudCheckType` and the new `visaDcapIndicator` field on `AuthorizationResponse`/`SaleResponse`.
+- Change: Added functional tests in `TestAuth` and `TestSale`, covering the new `eci` and `visaDcapIndicator` elements.
+
 ## Change Log for 12.51.1 (September 1, 2026)
 
 - Change: Added thread-safe concurrent batch API to `CnpBatchFileRequest` with 9 new methods (`createBatchConcurrent`, `prepareForDeliveryConcurrent`, `sendOnlyToCnpSFTPConcurrent`, `sendToCnpSFTPConcurrent`, `retrieveOnlyFromCnpSFTPConcurrent` and their `ExecutorService` async overloads) allowing multiple batch files to be generated and sent concurrently without colliding on shared temp file resources.
