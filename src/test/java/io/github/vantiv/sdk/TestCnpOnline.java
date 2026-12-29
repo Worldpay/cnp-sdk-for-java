@@ -4,6 +4,7 @@ import io.github.vantiv.sdk.generate.*;
 import io.github.vantiv.sdk.generate.TypeOfDigitalCurrencyEnum;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 
 import jakarta.xml.bind.JAXBElement;
@@ -17,6 +18,7 @@ import java.util.GregorianCalendar;
 import java.util.Properties;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.matches;
@@ -2813,6 +2815,158 @@ public class TestCnpOnline {
 		assertEquals(5, advancedFraudResultsType.getTriggeredRules().size());
 		assertEquals("sandbox", fraudCheckResponse.getLocation());
 	}
+	// ── v12.52: eci on fraudCheckType, visaDcapIndicator on authorizationResponse/saleResponse,
+	//            identityBundle on realtimeIncrementalAuthorization ─────────────────────────
+
+	@Test
+	public void testAuthWithEciOnCardholderAuthentication() throws Exception {
+		Authorization authorization = new Authorization();
+		authorization.setReportGroup("Planets");
+		authorization.setOrderId("12344");
+		authorization.setAmount(106L);
+		authorization.setOrderSource(OrderSourceType.ECOMMERCE);
+		FraudCheckType ftc = new FraudCheckType();
+		ftc.setEci("05");
+		authorization.setCardholderAuthentication(ftc);
+		CardType card = new CardType();
+		card.setType(MethodOfPaymentTypeEnum.VI);
+		card.setNumber("4100000000000002");
+		card.setExpDate("1210");
+		authorization.setCard(card);
+
+		if ("true".equalsIgnoreCase(config.getProperty("oltpEncryptionPayload"))) {
+			when(mockedCommunication.requestToServer(matches("(?s).*?<cnpOnlineRequest.*?<encryptedPayload>(.*?)</encryptedPayload>.*?\n"), any(Properties.class)))
+					.thenReturn(
+							"<cnpOnlineResponse version='12.52' response='0' message='Valid Format' xmlns='http://www.vantivcnp.com/schema'><authorizationResponse><cnpTxnId>123</cnpTxnId><location>sandbox</location></authorizationResponse></cnpOnlineResponse>");
+		} else {
+			when(mockedCommunication.requestToServer(
+					matches(".*?<cnpOnlineRequest.*?<authorization.*?<cardholderAuthentication>.*?<eci>05</eci>.*?</cardholderAuthentication>.*?</authorization>.*?"),
+					any(Properties.class)))
+					.thenReturn(
+							"<cnpOnlineResponse version='12.52' response='0' message='Valid Format' xmlns='http://www.vantivcnp.com/schema'><authorizationResponse><cnpTxnId>123</cnpTxnId><location>sandbox</location></authorizationResponse></cnpOnlineResponse>");
+		}
+		cnp.setCommunication(mockedCommunication);
+		AuthorizationResponse authorize = cnp.authorize(authorization);
+		assertEquals(123L, authorize.getCnpTxnId());
+		assertEquals("05", authorization.getCardholderAuthentication().getEci());
+		assertEquals("sandbox", authorize.getLocation());
+	}
+
+	@Test
+	public void testSaleSerializesEciForBothFraudCheckChoices() throws Exception {
+		config.setProperty("oltpEncryptionPayload", "false");
+		cnp = new CnpOnline(config);
+		cnp.setCommunication(mockedCommunication);
+		when(mockedCommunication.requestToServer(any(String.class), any(Properties.class)))
+				.thenReturn("<cnpOnlineResponse version='12.52' response='0' message='Valid Format' xmlns='http://www.vantivcnp.com/schema'><saleResponse><cnpTxnId>123</cnpTxnId></saleResponse></cnpOnlineResponse>");
+		for (boolean cardholderAuthentication : new boolean[] {true, false}) {
+			Sale sale = new Sale();
+			sale.setId("id");
+			sale.setReportGroup("Planets");
+			sale.setOrderId("12344");
+			sale.setAmount(106L);
+			sale.setOrderSource(OrderSourceType.ECOMMERCE);
+			CardType card = new CardType();
+			card.setType(MethodOfPaymentTypeEnum.VI);
+			card.setNumber("4100000000000002");
+			card.setExpDate("1210");
+			sale.setCard(card);
+			FraudCheckType fraudCheck = new FraudCheckType();
+			fraudCheck.setEci("05");
+			if (cardholderAuthentication) {
+				sale.setCardholderAuthentication(fraudCheck);
+			} else {
+				sale.setFraudCheck(fraudCheck);
+			}
+			cnp.sale(sale);
+		}
+		ArgumentCaptor<String> requests = ArgumentCaptor.forClass(String.class);
+		verify(mockedCommunication, times(2)).requestToServer(requests.capture(), any(Properties.class));
+		assertTrue(requests.getAllValues().get(0).contains("<cardholderAuthentication><eci>05</eci></cardholderAuthentication>"));
+		assertTrue(requests.getAllValues().get(1).contains("<fraudCheck><eci>05</eci></fraudCheck>"));
+	}
+
+	@Test
+	public void testAuthResponseWithVisaDcapIndicator() throws Exception {
+		Authorization authorization = new Authorization();
+		authorization.setReportGroup("Planets");
+		authorization.setOrderId("12344");
+		authorization.setAmount(106L);
+		authorization.setOrderSource(OrderSourceType.ECOMMERCE);
+		CardType card = new CardType();
+		card.setType(MethodOfPaymentTypeEnum.VI);
+		card.setNumber("4100000000000002");
+		card.setExpDate("1210");
+		authorization.setCard(card);
+
+		when(mockedCommunication.requestToServer(any(String.class), any(Properties.class)))
+				.thenReturn(
+						"<cnpOnlineResponse version='12.52' response='0' message='Valid Format' xmlns='http://www.vantivcnp.com/schema'><authorizationResponse><cnpTxnId>123</cnpTxnId><location>sandbox</location><visaDcapIndicator>ABC123</visaDcapIndicator></authorizationResponse></cnpOnlineResponse>");
+		cnp.setCommunication(mockedCommunication);
+		AuthorizationResponse authorize = cnp.authorize(authorization);
+		assertEquals(123L, authorize.getCnpTxnId());
+		assertEquals("ABC123", authorize.getVisaDcapIndicator());
+	}
+
+	@Test
+	public void testSaleResponseWithVisaDcapIndicator() throws Exception {
+		Sale sale = new Sale();
+		sale.setAmount(106L);
+		sale.setOrderId("12344");
+		sale.setOrderSource(OrderSourceType.ECOMMERCE);
+		CardType card = new CardType();
+		card.setType(MethodOfPaymentTypeEnum.VI);
+		card.setNumber("4100000000000002");
+		card.setExpDate("1210");
+		sale.setCard(card);
+
+		when(mockedCommunication.requestToServer(any(String.class), any(Properties.class)))
+				.thenReturn(
+						"<cnpOnlineResponse version='12.52' response='0' message='Valid Format' xmlns='http://www.vantivcnp.com/schema'><saleResponse><cnpTxnId>123</cnpTxnId><location>sandbox</location><visaDcapIndicator>XYZ789</visaDcapIndicator></saleResponse></cnpOnlineResponse>");
+		cnp.setCommunication(mockedCommunication);
+		SaleResponse saleresponse = cnp.sale(sale);
+		assertEquals(123L, saleresponse.getCnpTxnId());
+		assertEquals("XYZ789", saleresponse.getVisaDcapIndicator());
+	}
+
+	@Test
+	public void testRealtimeIncrementalAuthWithIdentityBundle() throws Exception {
+		RealtimeIncrementalAuthorization realAuth = new RealtimeIncrementalAuthorization();
+		realAuth.setReportGroup("Planets");
+		realAuth.setCnpTxnId(98767L);
+		realAuth.setOrderId("12344");
+		realAuth.setAmount(106L);
+		realAuth.setOrderSource(OrderSourceType.ECOMMERCE);
+		CardType card = new CardType();
+		card.setType(MethodOfPaymentTypeEnum.VI);
+		card.setNumber("4100000000000000");
+		card.setExpDate("1210");
+		realAuth.setCard(card);
+		realAuth.setOriginalNetworkTransactionId("123");
+		realAuth.setOriginalRetrievalReferenceNumber("456");
+		IdentityBundle identityBundle = new IdentityBundle();
+		identityBundle.setMerchantId("12222");
+		identityBundle.setEntityId("222222");
+		realAuth.setIdentityBundle(identityBundle);
+
+		if ("true".equalsIgnoreCase(config.getProperty("oltpEncryptionPayload"))) {
+			when(mockedCommunication.requestToServer(matches("(?s).*?<cnpOnlineRequest.*?<encryptedPayload>(.*?)</encryptedPayload>.*?\n"), any(Properties.class)))
+					.thenReturn(
+							"<cnpOnlineResponse version='12.52' response='0' message='Valid Format' xmlns='http://www.vantivcnp.com/schema'><authorizationResponse><cnpTxnId>123</cnpTxnId><location>sandbox</location></authorizationResponse></cnpOnlineResponse>");
+		} else {
+			when(mockedCommunication.requestToServer(
+					matches(".*?<cnpOnlineRequest.*?<realtimeIncrementalAuthorization.*?<identityBundle>.*?<merchantId>12222</merchantId>.*?</identityBundle>.*?</realtimeIncrementalAuthorization>.*?"),
+					any(Properties.class)))
+					.thenReturn(
+							"<cnpOnlineResponse version='12.52' response='0' message='Valid Format' xmlns='http://www.vantivcnp.com/schema'><authorizationResponse><cnpTxnId>123</cnpTxnId><location>sandbox</location></authorizationResponse></cnpOnlineResponse>");
+		}
+		cnp.setCommunication(mockedCommunication);
+		AuthorizationResponse response = cnp.realTimeIncrementalAuth(realAuth);
+		assertEquals(123L, response.getCnpTxnId());
+		assertEquals("sandbox", response.getLocation());
+		assertEquals("12222", realAuth.getIdentityBundle().getMerchantId());
+	}
+
 	public void helperMethodForAuth() {
 		if ("true".equalsIgnoreCase(config.getProperty("oltpEncryptionPayload"))) {
 			when(

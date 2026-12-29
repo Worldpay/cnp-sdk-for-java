@@ -485,7 +485,7 @@ public class CnpBatchRequest {
     /**
      * Sets the id attribute on the batch request element.
      * Corresponds to the {@code id} attribute (type {@code string25Type}) on the
-     * {@code cnpBatch} element defined in cnpBatch_v12.51.xsd.
+     * {@code cnpBatch} element defined in cnpBatch_v12.52.xsd.
      *
      * @param id the batch request identifier (max 25 characters)
      */

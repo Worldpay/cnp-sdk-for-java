@@ -1,5 +1,14 @@
 # Vantiv eCommerce CNP CHANGELOG
 
+## Change Log for 12.52.0_jdk17 (December 23, 2026)
+
+- Change: Upgraded SDK to cnpAPI v12.52.
+- Change: [cnpAPI v12.52]: In `cnpTransaction_v12.52.xsd`, added `eci` element (type `string2Type`, optional) to `fraudCheckType`, exposed via `FraudCheckType.setEci(String)`/`getEci()` and available wherever `cardholderAuthentication`/`fraudCheck` is used (e.g. `Authorization`, `Sale`, `RealtimeIncrementalAuthorization`).
+- Change: [cnpAPI v12.52]: Added optional `identityBundle` to `realtimeIncrementalAuthorization`, exposed via `RealtimeIncrementalAuthorization.setIdentityBundle(IdentityBundle)`/`getIdentityBundle()`.
+- Change: [cnpAPI v12.52]: Added `visaDcapIndicator` element (type `string12Type`, optional) to `authorizationResponse` and `saleResponse`, exposed via `AuthorizationResponse.getVisaDcapIndicator()` and `SaleResponse.getVisaDcapIndicator()`.
+- Change: Added unit tests covering the new fields, their schema constraints, and online and batch serialization.
+- Change: Added functional tests in `TestAuth` and `TestSale`, covering the new `eci` and `visaDcapIndicator` elements.
+
 ## Change Log for 12.51.0_jdk17 (July 30, 2026)
 
 * Change: Upgraded SDK to cnpAPI v12.51.

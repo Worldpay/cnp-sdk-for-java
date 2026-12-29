@@ -1,6 +1,7 @@
 package io.github.vantiv.sdk;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import io.github.vantiv.sdk.generate.*;
 import io.github.vantiv.sdk.generate.TypeOfDigitalCurrencyEnum;
@@ -35,6 +36,29 @@ public class TestSale {
 		SaleResponse response = cnp.sale(sale);
 		assertEquals("Approved", response.getMessage());
 		assertEquals("sandbox", response.getLocation());
+	}
+
+	//v12.52 added visaDcapIndicator element to saleResponse
+	@Test
+	public void simpleSaleWithCardVisaDcapIndicatorAccessible() throws Exception{
+		Sale sale = new Sale();
+		sale.setAmount(106L);
+		sale.setCnpTxnId(123456L);
+		sale.setOrderId("12344");
+		sale.setOrderSource(OrderSourceType.ECOMMERCE);
+		CardType card = new CardType();
+		card.setType(MethodOfPaymentTypeEnum.VI);
+		card.setNumber("4100000000000000");
+		card.setExpDate("1210");
+		sale.setCard(card);
+		sale.setId("id");
+		SaleResponse response = cnp.sale(sale);
+		assertEquals("Approved", response.getMessage());
+		assertEquals("sandbox", response.getLocation());
+		String indicator = response.getVisaDcapIndicator();
+		if (indicator != null) {
+			assertTrue("visaDcapIndicator exceeds the schema limit", indicator.length() <= 12);
+		}
 	}
 
 	@Test
